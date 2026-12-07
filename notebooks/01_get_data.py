@@ -15,6 +15,7 @@ Tickers = {
     "JPY": "USDJPY=X",}  # japanese yen per usd
 
 START, END = "2007-01-01", "2026-01-01"
+os.makedirs("data/raw", exist_ok=True)
 fails = []
 for name, symbol in Tickers.items():
     try:
@@ -24,7 +25,7 @@ for name, symbol in Tickers.items():
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.get_level_values(0)
 
-        df.to_csv(f"data/raw/{name}_raw.csv", index="Date")
+        df.to_csv(f"data/raw/{name}_raw.csv", index=True, index_label="Date")
 
         print(f"\n-{name.upper()} ({symbol})")
         print("Rows:", len(df), "|Columns:", list(df.columns))
