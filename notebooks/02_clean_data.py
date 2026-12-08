@@ -1,6 +1,7 @@
 import pandas as pd
 import os
 
+
 raw_files = [
     "GOLD_raw.csv",
     "WTI_raw.csv",
@@ -23,7 +24,9 @@ clean_names = {
     "ZAR_raw.csv": ("ZAR_clean.csv", "zar_usd"),
     "JPY_raw.csv": ("JPY_clean.csv", "jpy_usd"),
     "EUR_raw.csv": ("EUR_clean.csv", "eur_usd"),
-    "DXY_raw.csv": ("DXY_clean.csv", "dxy_price")}
+    "DXY_raw.csv": ("DXY_clean.csv", "dxy_price")
+    }
+
 clean_names_FSI = {"FSI_raw.csv": ("FSI_clean.csv", "fsi_index")}
 
 flip_currencies = {"CAD_raw.csv", "ZAR_raw.csv", "JPY_raw.csv"}
@@ -35,14 +38,26 @@ for file in raw_files:
     value_col = clean_names[file][1]
 
     raw = pd.read_csv(raw_path)
+    n_raw = len(raw)
 
-    # looking at our date column and making sure its in dt format + normalized and sorted 
+    # looking at our date column and making sure its in dt format + normalized and sorted
+    # Parse dates and print Nat failures using errors = "coerce"
     raw[date_col] = pd.to_datetime(raw[date_col], errors='coerce').dt.normalize()
+    n_nat = raw[date_col].isna().sum()
     raw = raw.dropna(subset=[date_col]).drop_duplicates(subset=[date_col]).sort_values(date_col)
+
     value = pd.to_numeric(raw["Close"], errors="coerce")
     value = value.where(value > 0) # closing prices cant be negative or zero, so we replace those wit
 
-    # Currencies in flip_currencies get inverted because these are in USD per currency format, and we want currency per USD format to get the effect of the currency on the USD. For example, if CAD/USD is 0.75, then USD/CAD is 1/0.75 = 1.3333. This means that 1 USD can buy 1.3333 CAD, which is the value we want to use for our analysis.
+    '''
+    Yahoo Fin. quotes the AUD and EUR as USD per 1 foreign unit,
+    however CAD, ZAR, and JPY are quoted as foreign units per 1 USD
+    Inverting CAD, ZAR, and JPY would standarize all five currencies
+    into the USD per 1 foreign unit format.
+
+    This means a positive return signals that the foreign currency has strengthened/
+    '''
+
     if file in flip_currencies:
         raw[value_col] = 1.0 / value
     else:
@@ -53,6 +68,7 @@ for file in raw_files:
     os.makedirs(os.path.dirname(clean_path), exist_ok=True)
     clean_data.to_csv(clean_path, index=False)
 print(f"Cleaned data saved to {clean_path}")
+print(f" {file}: raw = {n_raw} -> clean = {len(clean_data)} (Nat dropped = {n_nat})")
 
 # Cleaning the FSI raw data
 
