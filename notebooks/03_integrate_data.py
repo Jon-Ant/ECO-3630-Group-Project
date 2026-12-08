@@ -26,13 +26,23 @@ for name, path, rename_map in merge_data:
 
     if rename_map:
         df = df.rename(columns=rename_map)
+
     if name == "fsi":
         df = df.rename(
-            columns={c: c.strip().lower().replace(" ", "_") for c in df.columns if c != DATE_COL})
+            columns={c: c.strip().lower().replace(" ", "_") for c in df.columns if c != DATE_COL}
+        )
+
     if master_df is None:
         master_df = df
+        print(f"Base ({name}): {len(master_df)} rows")
+
+    # Validat Prevents Duplication, opting for outer merge keeps all trading dates
     else:
-        master_df = master_df.merge(df, on=DATE_COL, how="outer")
+        master_df = pd.merge(
+            master_df, df, on = DATE_COL, how = "outer", validate = "one_to_one"
+        )
+        print(f"After merging {name}: {len(master_df)} rows ({len( master_df.dropna() )} complete)")
+
 master_df = master_df.sort_values(DATE_COL).reset_index(drop=True)
 
 print("Shape:", master_df.shape)
@@ -40,7 +50,7 @@ print("Duplicate dates:", master_df[DATE_COL].duplicated().sum())
 print("Date range:", master_df[DATE_COL].min().date(), "to", master_df[DATE_COL].max().date())
 print("\nMissing values by column:\n", master_df.isna().sum())
 
-# saving the  master dataset 
+# saving the  master dataset
 out_df = master_df.copy()
 out_path = os.path.join("data", "clean", "master_market_data.csv")
 out_df.to_csv(out_path, index=False)
